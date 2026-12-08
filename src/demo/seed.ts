@@ -603,6 +603,26 @@ function seed(now: Date): RegattaStore {
     store.putVenues(VENUES),
     store.putBlades(BLADES),
     store.putRoster({ rowers: roster(season) }),
+    // Example links only. A real club points these at its own sign-up, store and giving pages.
+    store.putClubPage({
+      volunteerUrl: "https://example.org/volunteer",
+      merchUrl: "https://example.org/merch",
+      donateUrl: "https://example.org/donate",
+      links: [
+        { label: "Parent handbook", url: "https://example.org/handbook" },
+        { label: "Forms and waivers", url: "https://example.org/forms" },
+      ],
+      campaigns: [
+        {
+          id: "demo-erg",
+          title: "Winter erg-a-thon",
+          text: "Every rower rows 10,000 m in one afternoon. Pledge per kilometre or give once.",
+          url: "https://example.org/erg-a-thon",
+          endsOn: addDays(today, 30),
+          progress: "$3,150 of $8,000",
+        },
+      ],
+    }),
     store.putAnnouncements([
       {
         id: "demo-1",

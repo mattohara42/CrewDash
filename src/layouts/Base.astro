@@ -36,6 +36,7 @@ const links = [
   { href: "/", label: "Season" },
   { href: "/rowers", label: "Following" },
   { href: "/venues", label: "Venues" },
+  { href: "/club", label: "Club" },
   { href: "/guide", label: "Rowing 101" },
   ...(canCoach(role) ? [{ href: "/coach", label: "Coach" }] : []),
   ...(role === "admin" ? [{ href: "/admin", label: "Admin" }] : []),
@@ -469,7 +470,13 @@ const latestAlert = alertLog[0]?.at ?? "";
   select {
     font: inherit;
   }
-  button {
+  /* A link styled like a button, for links out such as a sign-up or order page. */
+  a.button {
+    display: inline-block;
+    text-decoration: none;
+  }
+  button,
+  a.button {
     padding: 8px 14px;
     border-radius: 999px;
     border: 1px solid var(--button);
@@ -478,7 +485,8 @@ const latestAlert = alertLog[0]?.at ?? "";
     font-weight: 700;
     cursor: pointer;
   }
-  button.secondary {
+  button.secondary,
+  a.button.secondary {
     background: transparent;
     color: var(--link);
     border-color: var(--link);
@@ -493,6 +501,8 @@ const latestAlert = alertLog[0]?.at ?? "";
   }
   input[type="text"],
   input[type="password"],
+  input[type="date"],
+  input[type="time"],
   select {
     width: 100%;
     padding: 10px;

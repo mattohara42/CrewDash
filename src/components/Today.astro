@@ -10,9 +10,11 @@ import { canCoach } from "../lib/auth.js";
 
 interface Props {
   regattas: (TodayRegatta & { venue: Venue | null; conditions: Conditions | null })[];
+  // The club's volunteer sign-up page, from the Club page settings.
+  volunteerUrl?: string;
 }
 
-const { regattas } = Astro.props;
+const { regattas, volunteerUrl } = Astro.props;
 // Coaches and admins can fetch results now rather than waiting for the 5-minute refresh.
 const coach = canCoach(Astro.locals.role);
 ---
@@ -84,6 +86,12 @@ const coach = canCoach(Astro.locals.role);
             <a href={l.href}>{l.label}</a>
           </>
         ))}
+        {volunteerUrl && (
+          <>
+            {" · "}
+            <a href={volunteerUrl}>Volunteer sign-up</a>
+          </>
+        )}
       </p>
       {venue && <VenueCard venue={venue} />}
     </div>
