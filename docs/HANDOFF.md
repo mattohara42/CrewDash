@@ -2,7 +2,7 @@
 
 Where CrewDash stands, so the next person (or the next Claude session) can pick it up. The plan itself is in [PLAN.md](PLAN.md). This file covers status, decisions, findings and open items.
 
-Last updated 2026-10-29.
+Last updated 2026-12-08.
 
 ## Status
 
@@ -55,7 +55,7 @@ Seasons start in the month set in club settings, for clubs that race fall to spr
 - Environment variables, set by the repo owner in the Netlify dashboard for the production context only: `CLUB_PASSWORD`, `ADMIN_PASSWORD`, `COACH_PASSWORD` (optional, needed for coach logins) and `SESSION_SECRET`. Deploy previews and branch deploys have no session secret, so they stay locked. Changing a variable needs a redeploy. Changing `SESSION_SECRET` logs everyone out.
 - The Netlify connector's environment-variable writes reported success but didn't save (seen twice on 2026-10-12). Set variables in the dashboard instead.
 - Results are stored in a site-wide Netlify Blobs store named `regattas`. Only production uses the site-wide stores (`regattas`, `push`, `logins`). Deploy previews and branch deploys get deploy-scoped stores of their own that start empty (`clubStore()` in `src/lib/blobs.ts`, from the context in `Netlify.context`), so testing a branch can't touch real data. A deploy whose context Netlify doesn't report is treated as production.
-- `npm audit` was clean on 2026-10-26 after `npm audit fix` (a lockfile-only update). The advisories had all been in Netlify's dev and build tooling and Astro's font tooling, none of which handles visitor requests. Run it again when dependencies change.
+- `npm audit` on 2026-12-08 found 20 advisories (1 critical, 1 high, 18 moderate). `npm audit fix` (a lockfile-only update, which also moved Astro to 7.4.14, clear of the advisory for 7.4.6 and older) cleared 10, including the critical `cross-spawn` one. The 10 left are all in Netlify's dev and build tooling under `@astrojs/netlify`: `tar` (high) through `@mapbox/node-pre-gyp` and `@netlify/edge-bundler`, and `minimatch`/`glob` (moderate) through `@netlify/zip-it-and-ship-it` and `archiver`. None of it handles visitor requests. Fixing them needs `tar` 8 and `minimatch` 11, majors those packages don't allow yet. npm offers only a downgrade of `@astrojs/netlify` to 6, which isn't worth it. A test with npm `overrides` forcing `tar` ^8 and `minimatch` ^11 passed `npm run check` and left one moderate `glob` advisory, but it wasn't adopted. Prefer waiting for Netlify's packages to update. Run `npm audit` again when dependencies change.
 - Every response carries `frame-ancestors 'none'` and `X-Frame-Options: DENY` (so no other site can frame the admin and coach buttons), plus `nosniff` and a strict referrer policy. They're set in `src/middleware.ts`. Login redirects only go to same-site paths, read the way a browser reads them (`safeNext` in `auth.ts`).
 
 ## Decisions made
