@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { clubStore } from "./blobs.js";
 import { normalizeName } from "../club.js";
 import type { ResultNotice } from "./notify.js";
+import { TOPICS, type Topic } from "./club-events.js";
 
 // Web push subscriptions and the keys that sign notifications. The keys are
 // generated on first use and kept in Netlify Blobs, so there's nothing to set
@@ -16,6 +17,8 @@ export interface Follow {
   // Every club result, or only the listed events (by event key).
   all: boolean;
   events: string[];
+  // Which kinds of club event reminders this phone gets. See club-events.ts.
+  topics: Topic[];
 }
 
 export interface PushSubscriptionData {
@@ -144,11 +147,29 @@ export function parseFollow(value: unknown): Follow {
   const events = Array.isArray(v.events)
     ? [...new Set(v.events.filter((e): e is string => typeof e === "string").map(normalizeName))]
     : [];
-  return { all: v.all === true, events: events.filter(Boolean).slice(0, MAX_FOLLOWED_EVENTS) };
+  // Phones that subscribed before topics existed get every kind, as they would have before.
+  const topics = Array.isArray(v.topics)
+    ? TOPICS.filter((t) => (v.topics as unknown[]).includes(t))
+    : [...TOPICS];
+  return {
+    all: v.all === true,
+    events: events.filter(Boolean).slice(0, MAX_FOLLOWED_EVENTS),
+    topics,
+  };
 }
 
-export function wants(follow: Follow, eventKey: string): boolean {
+/** True when the follow asks for nothing at all, which isn't worth saving. */
+export function followsNothing(follow: Follow): boolean {
+  return !follow.all && follow.events.length === 0 && follow.topics.length === 0;
+}
+
+export function wants(follow: Pick<Follow, "all" | "events">, eventKey: string): boolean {
   return follow.all || follow.events.includes(eventKey);
+}
+
+/** Whether a stored subscription takes club event reminders of this kind. */
+export function wantsTopic(follow: Partial<Follow>, topic: Topic): boolean {
+  return parseFollow(follow).topics.includes(topic);
 }
 
 export interface PushPayload {
@@ -218,13 +239,17 @@ export async function sendNotices(
   return { sent, removed: expired.size };
 }
 
-/** Sends one push to every subscriber, whatever they follow. Used for announcements. */
+/**
+ * Sends one push to every subscriber, whatever they follow, or only to those `only` picks.
+ * Used for announcements and club event reminders.
+ */
 export async function broadcast(
   payload: PushPayload,
   store: PushStore,
   send: PushSender,
+  only: (sub: StoredSubscription) => boolean = () => true,
 ): Promise<{ sent: number; removed: number }> {
-  const subs = await store.list();
+  const subs = (await store.list()).filter(only);
   const expired = new Set<string>();
   const results = await Promise.all(subs.map((sub) => deliver(sub, payload, send, expired)));
   await Promise.all([...expired].map((endpoint) => store.delete(endpoint)));

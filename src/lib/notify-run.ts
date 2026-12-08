@@ -7,6 +7,7 @@ import {
   broadcast,
   sendNotices,
   vapidKeys,
+  wantsTopic,
   type PushSender,
   type PushStore,
 } from "./push.js";
@@ -103,7 +104,9 @@ export async function sendEventReminders(
   }
   const send = sender ?? (await webPushSender(pushStore));
   for (const { event, title, body, url } of messages) {
-    await broadcast({ title, body, url, tag: `event:${event.id}` }, pushStore, send);
+    await broadcast({ title, body, url, tag: `event:${event.id}` }, pushStore, send, (sub) =>
+      wantsTopic(sub.follow, event.topic),
+    );
   }
   return messages.length;
 }

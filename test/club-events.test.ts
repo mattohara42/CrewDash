@@ -12,7 +12,7 @@ import {
 } from "../src/lib/club-events.js";
 import { clubEventCalendar } from "../src/lib/ics.js";
 import { sendEventReminders } from "../src/lib/notify-run.js";
-import { memoryPushStore } from "../src/lib/push.js";
+import { memoryPushStore, type StoredSubscription } from "../src/lib/push.js";
 import { memoryStore } from "../src/lib/store.js";
 
 const TZ = "America/New_York";
@@ -165,11 +165,13 @@ describe("club events", () => {
 });
 
 describe("sending event reminders", () => {
-  const subscription = (endpoint: string) => ({
-    subscription: { endpoint, keys: { p256dh: "p", auth: "a" } },
-    follow: { all: true, events: [] },
-    createdAt: "2026-12-01T00:00:00.000Z",
-  });
+  // Saved before club news topics existed, so its follow has none.
+  const subscription = (endpoint: string) =>
+    ({
+      subscription: { endpoint, keys: { p256dh: "p", auth: "a" } },
+      follow: { all: true, events: [] },
+      createdAt: "2026-12-01T00:00:00.000Z",
+    }) as unknown as StoredSubscription;
 
   it("pushes and logs a due reminder once", async () => {
     const store = memoryStore();
@@ -187,6 +189,30 @@ describe("sending event reminders", () => {
     expect(log[0]).toMatchObject({ kind: "event", title: "Team dinner", url: "/club#event-e1" });
     expect(await sendEventReminders(store, TZ, pushStore, now, send)).toBe(0);
     expect(sent).toHaveLength(1);
+  });
+
+  it("only pushes to phones that chose the event's kind", async () => {
+    const store = memoryStore();
+    await store.putClubEvents([event({ topic: "volunteer" })]);
+    const pushStore = memoryPushStore();
+    await pushStore.put(subscription("https://fcm.googleapis.com/older"));
+    await pushStore.put({
+      ...subscription("https://fcm.googleapis.com/volunteers"),
+      follow: { all: false, events: [], topics: ["volunteer"] },
+    });
+    await pushStore.put({
+      ...subscription("https://fcm.googleapis.com/results-only"),
+      follow: { all: true, events: [], topics: [] },
+    });
+    const to: string[] = [];
+    const send = async (s: { endpoint: string }) => {
+      to.push(s.endpoint);
+    };
+    await sendEventReminders(store, TZ, pushStore, new Date("2026-12-11T23:03:00Z"), send);
+    expect(to.sort()).toEqual([
+      "https://fcm.googleapis.com/older",
+      "https://fcm.googleapis.com/volunteers",
+    ]);
   });
 
   it("does nothing without reminders set", async () => {

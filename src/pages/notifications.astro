@@ -4,6 +4,7 @@ import Base from "../layouts/Base.astro";
 import { loadContext } from "../lib/context.js";
 import { historyByEvent, regattasInSeason, seasonLabel, seasonsRaced } from "../lib/history.js";
 import { blobsPushStore, vapidKeys } from "../lib/push.js";
+import { TOPICS, TOPIC_LABELS } from "../lib/club-events.js";
 
 const { records, settings, club } = await loadContext();
 const { publicKey } = await vapidKeys(blobsPushStore(), () => webpush.generateVAPIDKeys());
@@ -26,6 +27,10 @@ const events = latest
     event sends an alert when our boats start, one once every boat has finished, and another if a
     result is corrected. Starts can arrive up to 5 minutes late. Alerts show event, bow, place and
     time, never rowers' names.
+  </p>
+  <p class="muted">
+    Away from race days, choose which club news reaches this device: reminders for club events,
+    volunteering and fundraising. Coach announcements go to every device with alerts on.
   </p>
 
   <div id="ios-help" class="card notice" hidden>
@@ -64,6 +69,15 @@ const events = latest
         ))}
       </fieldset>
     )}
+    <fieldset id="topics">
+      <legend class="muted">Club news</legend>
+      {TOPICS.map((t) => (
+        <label class="check">
+          <input type="checkbox" name="topic" value={t} checked />
+          {TOPIC_LABELS[t]}
+        </label>
+      ))}
+    </fieldset>
     <p class="buttons">
       <button type="submit" id="save">
         Turn on alerts
@@ -109,6 +123,7 @@ const events = latest
   const form = $("alerts");
   const all = $("all");
   const boxes = () => [...document.querySelectorAll('input[name="event"]')];
+  const topicBoxes = () => [...document.querySelectorAll('input[name="topic"]')];
 
   const isIOS =
     /iPad|iPhone|iPod/.test(navigator.userAgent) ||
@@ -209,6 +224,7 @@ const events = latest
       if (follow) {
         all.checked = follow.all;
         for (const b of boxes()) b.checked = follow.events.includes(b.value);
+        for (const b of topicBoxes()) b.checked = (follow.topics || []).includes(b.value);
         showOn(true);
         status("Alerts are on for this device.");
       }
@@ -223,9 +239,12 @@ const events = latest
       events: boxes()
         .filter((b) => b.checked)
         .map((b) => b.value),
+      topics: topicBoxes()
+        .filter((b) => b.checked)
+        .map((b) => b.value),
     };
-    if (!follow.all && follow.events.length === 0)
-      return status("Choose all results or at least one event.");
+    if (!follow.all && follow.events.length === 0 && follow.topics.length === 0)
+      return status("Choose results, an event or a kind of club news.");
     try {
       if ((await Notification.requestPermission()) !== "granted") {
         return status(
