@@ -10,7 +10,13 @@ const log = await blobsStore().getAlertLog();
 const time = (iso: string) =>
   formatInstant(new Date(iso), club.timezone, { hour: "numeric", minute: "2-digit" });
 const days = [...new Set(log.map((a) => localDate(new Date(a.at), club.timezone)))];
-const LABELS = { start: "Started", result: "Result", update: "Updated", announcement: "Club" };
+const LABELS = {
+  start: "Started",
+  result: "Result",
+  update: "Updated",
+  announcement: "Club",
+  event: "Event",
+};
 ---
 
 <Base title="Recent alerts">
@@ -76,7 +82,11 @@ const LABELS = { start: "Started", result: "Result", update: "Updated", announce
     const keys = followed();
     let shown = 0;
     for (const li of document.querySelectorAll<HTMLLIElement>("li[data-kind]")) {
-      const show = !only || li.dataset.kind === "announcement" || keys.has(li.dataset.key ?? "");
+      const show =
+        !only ||
+        li.dataset.kind === "announcement" ||
+        li.dataset.kind === "event" ||
+        keys.has(li.dataset.key ?? "");
       li.hidden = !show;
       if (show) shown++;
     }
@@ -142,7 +152,8 @@ const LABELS = { start: "Started", result: "Result", update: "Updated", announce
   .tag.update {
     color: var(--brand-2);
   }
-  .tag.announcement {
+  .tag.announcement,
+  .tag.event {
     color: var(--warn);
   }
 </style>

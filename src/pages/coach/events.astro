@@ -1,0 +1,163 @@
+---
+import Base from "../../layouts/Base.astro";
+import {
+  MAX_DETAILS,
+  MAX_PLACE,
+  MAX_TITLE,
+  REMINDERS,
+  REMINDER_LABELS,
+  TOPICS,
+  TOPIC_LABELS,
+  upcomingEvents,
+  type ClubEvent,
+} from "../../lib/club-events.js";
+import { club } from "../../lib/config.js";
+import { formatDate } from "../../lib/format.js";
+import { blobsStore } from "../../lib/store.js";
+import { localDate } from "../../lib/today.js";
+
+const error = Astro.url.searchParams.get("error");
+const today = localDate(new Date(), club.timezone);
+const events = upcomingEvents(await blobsStore().getClubEvents(), today);
+const blank: ClubEvent = {
+  id: "",
+  title: "",
+  date: "",
+  time: "",
+  place: "",
+  details: "",
+  url: "",
+  topic: "events",
+  reminder: "day-before",
+};
+---
+
+<Base title="Club events">
+  <p class="eyebrow">
+    <a href="/coach">Coach</a>
+  </p>
+  <h1>Club events</h1>
+  <p class="muted">
+    The open house, team dinners, the banquet, fundraisers: anything away from a regatta. Events
+    show on the home page and the Club page, and a reminder goes to phones that chose that kind of
+    alert. Regattas show up on their own.
+  </p>
+  <p class="muted">
+    Reminders show on lock screens, so don't name rowers. For sign-ups or RSVPs, link to the club's
+    sign-up page rather than collecting names here.
+  </p>
+  {error && <p class="card notice">{error}</p>}
+
+  {[...events, blank].map((e) => (
+    <form method="post" action="/api/coach/events" class="card">
+      <h2>{e.id ? `${e.title} · ${formatDate(e.date)}` : "Add an event"}</h2>
+      <input type="hidden" name="id" value={e.id} />
+      <label>
+        Title
+        <input
+          type="text"
+          name="title"
+          value={e.title}
+          maxlength={MAX_TITLE}
+          required
+          placeholder="Pre-regatta team dinner"
+        />
+      </label>
+      <div class="row">
+        <label class="grow">
+          Date
+          <input type="date" name="date" value={e.date} required />
+        </label>
+        <label class="grow">
+          Time (leave empty for all day)
+          <input type="time" name="time" value={e.time} />
+        </label>
+      </div>
+      <label>
+        Where
+        <input
+          type="text"
+          name="place"
+          value={e.place}
+          maxlength={MAX_PLACE}
+          placeholder="Boathouse"
+        />
+      </label>
+      <label>
+        Details
+        <textarea
+          name="details"
+          rows="2"
+          maxlength={MAX_DETAILS}
+          placeholder="Bring a dish to share. Siblings welcome."
+          set:text={e.details}
+        />
+      </label>
+      <label>
+        Sign-up, RSVP or order link (optional)
+        <input type="text" name="url" inputmode="url" value={e.url} placeholder="https://..." />
+      </label>
+      <div class="row">
+        <label class="grow">
+          Kind
+          <select name="topic">
+            {TOPICS.map((t) => (
+              <option value={t} selected={t === e.topic}>
+                {TOPIC_LABELS[t]}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label class="grow">
+          Reminder
+          <select name="reminder">
+            {REMINDERS.map((r) => (
+              <option value={r} selected={r === e.reminder}>
+                {REMINDER_LABELS[r]}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <div class="row">
+        <button type="submit" name="action" value="save">
+          {e.id ? "Save" : "Add event"}
+        </button>
+        {e.id && (
+          <button type="submit" name="action" value="delete" class="secondary" formnovalidate>
+            Delete
+          </button>
+        )}
+      </div>
+    </form>
+  ))}
+</Base>
+
+<style>
+  label {
+    margin-top: 10px;
+  }
+  textarea {
+    width: 100%;
+    padding: 10px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    font: inherit;
+  }
+  h2 {
+    margin: 0 0 4px;
+  }
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 8px 12px;
+    margin: 10px 0 0;
+  }
+  .grow {
+    flex: 1 1 200px;
+    margin: 0;
+  }
+</style>

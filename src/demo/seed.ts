@@ -603,6 +603,30 @@ function seed(now: Date): RegattaStore {
     store.putVenues(VENUES),
     store.putBlades(BLADES),
     store.putRoster({ rowers: roster(season) }),
+    store.putClubEvents([
+      {
+        id: "demo-dinner",
+        title: "Team dinner before the next regatta",
+        date: addDays(today, 3),
+        time: "18:30",
+        place: "Boathouse",
+        details: "Pasta for rowers, coaches and families. Bring a side or a dessert.",
+        url: "https://example.org/dinner",
+        topic: "events",
+        reminder: "day-before",
+      },
+      {
+        id: "demo-open-house",
+        title: "Learn to row open house",
+        date: addDays(today, 10),
+        time: "10:00",
+        place: "Boathouse",
+        details: "Tell friends who might like to try rowing. Volunteers needed to give tours.",
+        url: "https://example.org/volunteer",
+        topic: "volunteer",
+        reminder: "same-day",
+      },
+    ]),
     // Example links only. A real club points these at its own sign-up, store and giving pages.
     store.putClubPage({
       volunteerUrl: "https://example.org/volunteer",

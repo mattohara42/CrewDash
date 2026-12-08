@@ -1,14 +1,21 @@
 ---
 import Campaigns from "../components/Campaigns.astro";
+import EventList from "../components/EventList.astro";
 import Base from "../layouts/Base.astro";
 import { activeCampaigns } from "../lib/club-page.js";
+import { upcomingEvents } from "../lib/club-events.js";
 import { club } from "../lib/config.js";
 import { blobsStore } from "../lib/store.js";
 import { localDate } from "../lib/today.js";
 
 const store = blobsStore();
-const [page, { chatUrl }] = await Promise.all([store.getClubPage(), store.getVenues()]);
+const [page, { chatUrl }, allEvents] = await Promise.all([
+  store.getClubPage(),
+  store.getVenues(),
+  store.getClubEvents(),
+]);
 const today = localDate(new Date(), club.timezone);
+const events = upcomingEvents(allEvents, today);
 const campaigns = activeCampaigns(page.campaigns, today);
 const main = [
   { url: page.volunteerUrl, label: "Volunteer sign-up" },
@@ -16,7 +23,8 @@ const main = [
   { url: page.donateUrl, label: "Donate" },
 ].filter((l) => l.url);
 const links = [...page.links, ...(chatUrl ? [{ label: "Club group chat", url: chatUrl }] : [])];
-const empty = main.length === 0 && links.length === 0 && campaigns.length === 0;
+const empty =
+  main.length === 0 && links.length === 0 && campaigns.length === 0 && events.length === 0;
 ---
 
 <Base title="Club">
@@ -29,6 +37,13 @@ const empty = main.length === 0 && links.length === 0 && campaigns.length === 0;
         </a>
       ))}
     </p>
+  )}
+
+  {events.length > 0 && (
+    <section class="card" id="events">
+      <h2>Coming up</h2>
+      <EventList events={events} />
+    </section>
   )}
 
   <Campaigns campaigns={campaigns} />

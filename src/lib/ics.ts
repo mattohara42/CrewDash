@@ -2,6 +2,7 @@ import type { ClubIdentity } from "../club.js";
 import { addDays, eventDate, regattaDates } from "../crewtimer/normalize.js";
 import { clubEvents } from "./club-view.js";
 import type { StoredRegatta } from "./store.js";
+import type { ClubEvent } from "./club-events.js";
 import { startMinutes } from "./format.js";
 import { zonedInstant } from "./today.js";
 import { weatherPlace, type Venue } from "./venues.js";
@@ -80,4 +81,48 @@ export function regattaCalendar(
   }
   lines.push("END:VCALENDAR");
   return lines.join("\r\n") + "\r\n";
+}
+
+/**
+ * One club event as a calendar file. A timed event is given two hours, since events here
+ * have no end time. An all-day event covers its date.
+ */
+export function clubEventCalendar(
+  event: ClubEvent,
+  timeZone: string,
+  now: Date = new Date(),
+): string {
+  const minutes = event.time ? startMinutes(event.time) : null;
+  const when =
+    minutes === null
+      ? [
+          `DTSTART;VALUE=DATE:${event.date.replace(/-/g, "")}`,
+          `DTEND;VALUE=DATE:${addDays(event.date, 1).replace(/-/g, "")}`,
+        ]
+      : (() => {
+          const start = zonedInstant(event.date, minutes, timeZone);
+          return [
+            `DTSTART:${stamp(start)}`,
+            `DTEND:${stamp(new Date(start.getTime() + 2 * 3_600_000))}`,
+          ];
+        })();
+  const description = [event.details, event.url].filter(Boolean).join("\n");
+  return (
+    [
+      "BEGIN:VCALENDAR",
+      "VERSION:2.0",
+      "PRODID:-//CrewDash//EN",
+      "CALSCALE:GREGORIAN",
+      "BEGIN:VEVENT",
+      `UID:event-${event.id}@crewdash`,
+      `DTSTAMP:${stamp(now)}`,
+      ...when,
+      `SUMMARY:${escape(event.title)}`,
+      ...(description ? [`DESCRIPTION:${escape(description)}`] : []),
+      ...(event.place ? [`LOCATION:${escape(event.place)}`] : []),
+      ...(event.url ? [`URL:${event.url}`] : []),
+      "END:VEVENT",
+      "END:VCALENDAR",
+    ].join("\r\n") + "\r\n"
+  );
 }
