@@ -8,6 +8,8 @@ import {
   sendNotices,
   vapidKeys,
   wants,
+  wantsTopic,
+  followsNothing,
   type PushSender,
 } from "../src/lib/push.js";
 
@@ -47,7 +49,25 @@ describe("follows", () => {
     expect(parseFollow({ all: false, events: ["Mens  U19 4+", "mens u19 4+", 7, ""] })).toEqual({
       all: false,
       events: ["mens u19 4+"],
+      topics: ["events", "volunteer", "fundraising"],
     });
+  });
+
+  it("keeps chosen club news topics, and gives older subscriptions every topic", () => {
+    expect(parseFollow({ all: true, topics: ["fundraising", "nope", "events"] }).topics).toEqual([
+      "events",
+      "fundraising",
+    ]);
+    expect(parseFollow({ all: true, topics: [] }).topics).toEqual([]);
+    expect(parseFollow({ all: true }).topics).toEqual(["events", "volunteer", "fundraising"]);
+    expect(wantsTopic({ all: false, events: [] }, "volunteer")).toBe(true);
+    expect(wantsTopic({ all: true, events: [], topics: ["events"] }, "volunteer")).toBe(false);
+  });
+
+  it("knows a follow that asks for nothing", () => {
+    expect(followsNothing(parseFollow({ all: false, events: [], topics: [] }))).toBe(true);
+    expect(followsNothing(parseFollow({ all: false, events: [], topics: ["events"] }))).toBe(false);
+    expect(followsNothing(parseFollow({ all: true, topics: [] }))).toBe(false);
   });
 
   it("caps the number of followed events", () => {
@@ -85,7 +105,11 @@ describe("sendNotices", () => {
   async function storeWith(...follows: [string, boolean, string[]][]) {
     const store = memoryPushStore();
     for (const [endpoint, all, events] of follows) {
-      await store.put({ subscription: sub(endpoint), follow: { all, events }, createdAt: "" });
+      await store.put({
+        subscription: sub(endpoint),
+        follow: { all, events, topics: [] },
+        createdAt: "",
+      });
     }
     return store;
   }
@@ -139,7 +163,11 @@ describe("broadcast", () => {
       ["https://b", false],
       ["https://gone", true],
     ] as const) {
-      await store.put({ subscription: sub(endpoint), follow: { all, events: [] }, createdAt: "" });
+      await store.put({
+        subscription: sub(endpoint),
+        follow: { all, events: [], topics: [] },
+        createdAt: "",
+      });
     }
     const send = vi.fn<PushSender>(async (s) => {
       if (s.endpoint === "https://gone") throw Object.assign(new Error("no"), { statusCode: 404 });

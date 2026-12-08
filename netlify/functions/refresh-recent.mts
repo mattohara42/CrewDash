@@ -1,5 +1,5 @@
 import type { Config } from "@netlify/functions";
-import { notifyFetched } from "../../src/lib/notify-run.js";
+import { notifyFetched, sendEventReminders } from "../../src/lib/notify-run.js";
 import { isRefreshHour, refreshRecent, warmConditions } from "../../src/lib/refresh.js";
 import { loadClub } from "../../src/lib/club-settings.js";
 import { club, isDemo } from "../../src/lib/config.js";
@@ -22,6 +22,12 @@ export default async () => {
     console.log(`Sent ${sent} notifications, removed ${removed} expired subscriptions`);
   } catch (err) {
     console.error("Notifying followers failed:", err);
+  }
+  try {
+    const reminded = await sendEventReminders(store, club.timezone);
+    if (reminded > 0) console.log(`Sent ${reminded} club event reminders`);
+  } catch (err) {
+    console.error("Club event reminders failed:", err);
   }
   try {
     console.log(`Weather warmed for ${await warmConditions(store)} race days`);

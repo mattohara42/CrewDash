@@ -2,7 +2,16 @@ import webpush from "web-push";
 import { club as baseClub } from "./config.js";
 import { appendAlerts, noticeAlerts } from "./alert-log.js";
 import { resultNotices, startNotices } from "./notify.js";
-import { blobsPushStore, sendNotices, vapidKeys, type PushSender, type PushStore } from "./push.js";
+import {
+  blobsPushStore,
+  broadcast,
+  sendNotices,
+  vapidKeys,
+  wantsTopic,
+  type PushSender,
+  type PushStore,
+} from "./push.js";
+import { dueReminders, pruneSent, reminderMessage } from "./club-events.js";
 import { fetchAndStore, type Fetched } from "./refresh.js";
 import { effectiveClub } from "./settings.js";
 import type { RegattaStore } from "./store.js";
@@ -53,4 +62,51 @@ export async function refreshAndNotify(id: string, store: RegattaStore): Promise
   } catch (err) {
     console.error("Notifying followers failed:", err);
   }
+}
+
+/**
+ * Sends club event reminders that are due. Runs with the scheduled refresh, so it adds no
+ * function runs. Returns how many reminders went out.
+ */
+export async function sendEventReminders(
+  store: RegattaStore,
+  timeZone: string,
+  pushStore: PushStore = blobsPushStore(),
+  now: Date = new Date(),
+  sender?: PushSender,
+): Promise<number> {
+  const events = await store.getClubEvents();
+  // Most runs end here, after one small read.
+  if (!events.some((e) => e.reminder !== "none")) return 0;
+  const sent = await store.getRemindersSent();
+  const due = dueReminders(events, sent, now, timeZone);
+  if (due.length === 0) return 0;
+  // Recorded before sending, so a failure further on can't repeat a reminder every 5 minutes.
+  const at = now.toISOString();
+  await store.putRemindersSent(
+    pruneSent({ ...sent, ...Object.fromEntries(due.map(({ key }) => [key, at])) }, now),
+  );
+  const messages = due.map(({ event }) => ({
+    event,
+    ...reminderMessage(event, now, timeZone),
+    url: `/club#event-${event.id}`,
+  }));
+  try {
+    await store.putAlertLog(
+      appendAlerts(
+        await store.getAlertLog(),
+        messages.map(({ title, body, url }) => ({ kind: "event" as const, title, body, url })),
+        now,
+      ),
+    );
+  } catch (err) {
+    console.error("Logging event reminders failed:", err);
+  }
+  const send = sender ?? (await webPushSender(pushStore));
+  for (const { event, title, body, url } of messages) {
+    await broadcast({ title, body, url, tag: `event:${event.id}` }, pushStore, send, (sub) =>
+      wantsTopic(sub.follow, event.topic),
+    );
+  }
+  return messages.length;
 }

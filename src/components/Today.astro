@@ -10,9 +10,11 @@ import { canCoach } from "../lib/auth.js";
 
 interface Props {
   regattas: (TodayRegatta & { venue: Venue | null; conditions: Conditions | null })[];
+  // The club's volunteer sign-up page, from the Club page settings.
+  volunteerUrl?: string;
 }
 
-const { regattas } = Astro.props;
+const { regattas, volunteerUrl } = Astro.props;
 // Coaches and admins can fetch results now rather than waiting for the 5-minute refresh.
 const coach = canCoach(Astro.locals.role);
 ---
@@ -84,6 +86,12 @@ const coach = canCoach(Astro.locals.role);
             <a href={l.href}>{l.label}</a>
           </>
         ))}
+        {volunteerUrl && (
+          <>
+            {" · "}
+            <a href={volunteerUrl}>Volunteer sign-up</a>
+          </>
+        )}
       </p>
       {venue && <VenueCard venue={venue} />}
     </div>
@@ -122,7 +130,9 @@ const coach = canCoach(Astro.locals.role);
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(body),
-        }).then((r) => r.json())) as { follow?: { all: boolean; events: string[] } | null };
+        }).then((r) => r.json())) as {
+          follow?: { all: boolean; events: string[]; topics?: string[] } | null;
+        };
       const { follow } = await post("/api/push/status", { endpoint: sub.endpoint });
       if (!follow || follow.all || follow.events.includes(key) === on) return;
       const events = on ? [...follow.events, key] : follow.events.filter((k) => k !== key);
@@ -130,7 +140,8 @@ const coach = canCoach(Astro.locals.role);
       if (events.length === 0) return;
       await post("/api/push/subscribe", {
         subscription: sub.toJSON(),
-        follow: { all: false, events },
+        // Club news choices stay as they were.
+        follow: { ...follow, all: false, events },
       });
     } catch {
       // Alerts are a bonus here. The star still works on this phone.

@@ -1,7 +1,7 @@
 import type { ResultNotice } from "./notify.js";
 
-// A history of what CrewDash told families: start and result alerts, and coach
-// announcements. The bell in the header opens it, so an alert that was missed, cleared
+// A history of what CrewDash told families: start and result alerts, coach
+// announcements and club event reminders. The bell in the header opens it, so an alert that was missed, cleared
 // or silenced by Focus mode can still be found. Entries carry the same text as the push,
 // which never names a rower.
 
@@ -9,7 +9,7 @@ export interface LoggedAlert {
   id: string;
   // ISO time it was sent.
   at: string;
-  kind: ResultNotice["kind"] | "announcement";
+  kind: ResultNotice["kind"] | "announcement" | "event";
   title: string;
   body: string;
   url: string;
@@ -20,7 +20,7 @@ export interface LoggedAlert {
 // About a race weekend and the week after. Older results live on regatta pages.
 const KEEP_DAYS = 14;
 const KEEP_MAX = 300;
-const KINDS = ["start", "result", "update", "announcement"];
+const KINDS = ["start", "result", "update", "announcement", "event"];
 
 export function parseAlertLog(value: unknown): LoggedAlert[] {
   if (!Array.isArray(value)) return [];

@@ -1,0 +1,178 @@
+---
+import Base from "../../layouts/Base.astro";
+import {
+  MAX_CAMPAIGN_TEXT,
+  MAX_TITLE,
+  formatLinkLines,
+  type Campaign,
+} from "../../lib/club-page.js";
+import { blobsStore } from "../../lib/store.js";
+
+const error = Astro.url.searchParams.get("error");
+const page = await blobsStore().getClubPage();
+const blank: Campaign = { id: "", title: "", text: "", url: "", endsOn: "", progress: "" };
+---
+
+<Base title="Club page">
+  <p class="eyebrow">
+    <a href="/admin">Admin</a>
+  </p>
+  <h1>Club page and fundraising</h1>
+  <p class="muted">
+    Links families use all year, shown on the <a href="/club">Club</a> page. CrewDash only links
+    out: sign-ups, orders and payments stay with the club's own tools.
+  </p>
+  {error && <p class="card notice">{error}</p>}
+
+  <h2>Links</h2>
+  <form method="post" action="/api/admin/club-page" class="card">
+    <input type="hidden" name="action" value="links" />
+    <label>
+      Volunteer sign-ups
+      <input
+        type="text"
+        name="volunteerUrl"
+        inputmode="url"
+        value={page.volunteerUrl}
+        placeholder="https://..."
+      />
+    </label>
+    <p class="muted small">Also shown on the race-day card.</p>
+    <label>
+      Merch store
+      <input
+        type="text"
+        name="merchUrl"
+        inputmode="url"
+        value={page.merchUrl}
+        placeholder="https://..."
+      />
+    </label>
+    <label>
+      Donations
+      <input
+        type="text"
+        name="donateUrl"
+        inputmode="url"
+        value={page.donateUrl}
+        placeholder="https://..."
+      />
+    </label>
+    <label>
+      Other links, one per line
+      <textarea
+        name="links"
+        rows="5"
+        placeholder="Parent handbook: https://...&#10;Head coach (email): https://..."
+        set:text={formatLinkLines(page.links)}
+      />
+    </label>
+    <p class="muted small">
+      Use "Label: https://..." on each line. For contacts, use a role and a club address rather than
+      someone's personal number.
+    </p>
+    <button type="submit">Save links</button>
+  </form>
+
+  <h2>Fundraising campaigns</h2>
+  <p class="muted">
+    A campaign shows on the home page and the Club page until its end date. Link to the club's main
+    campaign or order page, never to a rower's own fundraising page, since those show rowers' full
+    names to anyone.
+  </p>
+  {[...page.campaigns, blank].map((c) => (
+    <form method="post" action="/api/admin/club-page" class="card">
+      <h3>{c.id ? c.title : "Add a campaign"}</h3>
+      <input type="hidden" name="id" value={c.id} />
+      <label>
+        Title
+        <input
+          type="text"
+          name="title"
+          value={c.title}
+          maxlength={MAX_TITLE}
+          required
+          placeholder="Holiday coffee and pie sale"
+        />
+      </label>
+      <label>
+        What it's for
+        <textarea
+          name="text"
+          rows="2"
+          maxlength={MAX_CAMPAIGN_TEXT}
+          placeholder="Orders close Friday. Pick up at the boathouse on Saturday."
+          set:text={c.text}
+        />
+      </label>
+      <label>
+        Link
+        <input type="text" name="url" inputmode="url" value={c.url} placeholder="https://..." />
+      </label>
+      <div class="row">
+        <label class="grow">
+          Last day shown (optional)
+          <input type="date" name="endsOn" value={c.endsOn} />
+        </label>
+        <label class="grow">
+          Progress (optional)
+          <input
+            type="text"
+            name="progress"
+            value={c.progress}
+            maxlength={MAX_TITLE}
+            placeholder="$2,100 of $5,000"
+          />
+        </label>
+      </div>
+      <div class="row">
+        <button type="submit" name="action" value="campaign">
+          {c.id ? "Save" : "Add campaign"}
+        </button>
+        {c.id && (
+          <button
+            type="submit"
+            name="action"
+            value="delete-campaign"
+            class="secondary"
+            formnovalidate
+          >
+            Delete
+          </button>
+        )}
+      </div>
+    </form>
+  ))}
+</Base>
+
+<style>
+  label {
+    margin-top: 10px;
+  }
+  textarea {
+    width: 100%;
+    padding: 10px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    font: inherit;
+  }
+  h3 {
+    margin: 0 0 4px;
+  }
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 8px 12px;
+    margin: 10px 0 0;
+  }
+  .grow {
+    flex: 1 1 200px;
+    margin: 0;
+  }
+  .small {
+    font-size: 0.85rem;
+  }
+</style>

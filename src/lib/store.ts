@@ -10,6 +10,8 @@ import { EMPTY_VENUES, parseVenueData, type VenueData } from "./venues.js";
 import { parseAlertLog, type LoggedAlert } from "./alert-log.js";
 import { EMPTY_ROSTER, parseRoster, type Roster } from "./roster.js";
 import { EMPTY_BLADES, parseBladeData, type BladeData } from "./blades.js";
+import { EMPTY_CLUB_PAGE, parseClubPage, type ClubPage } from "./club-page.js";
+import { parseClubEvents, type ClubEvent } from "./club-events.js";
 import { demoStore } from "../demo/seed.js";
 import { isDemo } from "./config.js";
 
@@ -160,6 +162,14 @@ export interface RegattaStore {
   putBlades(data: BladeData): Promise<void>;
   getAnnouncements(): Promise<Announcement[]>;
   putAnnouncements(list: Announcement[]): Promise<void>;
+  // Volunteer, merch and donation links and fundraising campaigns. See club-page.ts.
+  getClubPage(): Promise<ClubPage>;
+  putClubPage(page: ClubPage): Promise<void>;
+  // Club events and the reminders already sent for them. See club-events.ts.
+  getClubEvents(): Promise<ClubEvent[]>;
+  putClubEvents(list: ClubEvent[]): Promise<void>;
+  getRemindersSent(): Promise<Record<string, string>>;
+  putRemindersSent(sent: Record<string, string>): Promise<void>;
   getNotes(regattaId: string): Promise<RegattaNotes>;
   putNotes(regattaId: string, notes: RegattaNotes): Promise<void>;
   getLineups(regattaId: string): Promise<RegattaLineups>;
@@ -186,6 +196,15 @@ const ALERTS_KEY = "alerts";
 const ROSTER_KEY = "roster";
 const CALENDAR_KEY = "calendar";
 const CLUB_KEY = "club";
+const CLUB_PAGE_KEY = "club-page";
+const EVENTS_KEY = "events";
+// Kept apart from the events, so the scheduled refresh never writes over a coach's edit.
+const REMINDERS_KEY = "reminders-sent";
+
+function parseSent(value: unknown): Record<string, string> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  return Object.fromEntries(Object.entries(value).filter(([, at]) => typeof at === "string"));
+}
 
 /**
  * Netlify Blobs store: the site-wide one on production, the deploy's own on previews and
@@ -280,6 +299,27 @@ export function blobsStore(): RegattaStore {
     async putAnnouncements(list) {
       await store.setJSON(ANNOUNCEMENTS_KEY, list);
     },
+    async getClubPage() {
+      return parseClubPage(await store.get(CLUB_PAGE_KEY, { type: "json" }));
+    },
+    // One admin edits it, rarely, so last write wins is fine.
+    async putClubPage(page) {
+      await store.setJSON(CLUB_PAGE_KEY, page);
+    },
+    async getClubEvents() {
+      return parseClubEvents(await store.get(EVENTS_KEY, { type: "json" }));
+    },
+    // Coaches add events now and then, so last write wins is fine.
+    async putClubEvents(list) {
+      await store.setJSON(EVENTS_KEY, list);
+    },
+    async getRemindersSent() {
+      return parseSent(await store.get(REMINDERS_KEY, { type: "json" }));
+    },
+    // Only the scheduled refresh writes this.
+    async putRemindersSent(sent) {
+      await store.setJSON(REMINDERS_KEY, sent);
+    },
     async getNotes(id) {
       return parseNotes(await store.get(`notes/${id}`, { type: "json" }));
     },
@@ -325,6 +365,9 @@ export function memoryStore(): RegattaStore {
   let venues: VenueData = EMPTY_VENUES;
   let blades: BladeData = EMPTY_BLADES;
   let announcements: Announcement[] = [];
+  let clubPage: ClubPage = EMPTY_CLUB_PAGE;
+  let clubEvents: ClubEvent[] = [];
+  let remindersSent: Record<string, string> = {};
   const conditions = new Map<string, CachedConditions>();
   const notes = new Map<string, RegattaNotes>();
   const lineups = new Map<string, RegattaLineups>();
@@ -373,6 +416,24 @@ export function memoryStore(): RegattaStore {
     },
     async putAnnouncements(next) {
       announcements = next;
+    },
+    async getClubPage() {
+      return clubPage;
+    },
+    async putClubPage(next) {
+      clubPage = next;
+    },
+    async getClubEvents() {
+      return clubEvents;
+    },
+    async putClubEvents(next) {
+      clubEvents = next;
+    },
+    async getRemindersSent() {
+      return remindersSent;
+    },
+    async putRemindersSent(next) {
+      remindersSent = next;
     },
     async getNotes(id) {
       return notes.get(id) ?? {};

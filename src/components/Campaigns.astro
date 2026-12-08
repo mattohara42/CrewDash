@@ -1,0 +1,42 @@
+---
+import type { Campaign } from "../lib/club-page.js";
+import { formatDate } from "../lib/format.js";
+
+interface Props {
+  campaigns: Campaign[];
+}
+
+const { campaigns } = Astro.props;
+---
+
+{campaigns.map((c) => (
+  <section class="card campaign" aria-label="Fundraising">
+    <p class="eyebrow">Fundraising</p>
+    <h2>{c.url ? <a href={c.url}>{c.title}</a> : c.title}</h2>
+    {c.text && <p>{c.text}</p>}
+    {(c.progress || c.endsOn) && (
+      <p class="muted">
+        {[c.progress, c.endsOn && `Until ${formatDate(c.endsOn)}`].filter(Boolean).join(" · ")}
+      </p>
+    )}
+    {c.url && (
+      <p>
+        <a class="button" href={c.url}>
+          Take part
+        </a>
+      </p>
+    )}
+  </section>
+))}
+
+<style>
+  .campaign {
+    border-left: 5px solid var(--brand-3);
+  }
+  .campaign h2 {
+    margin: 0 0 4px;
+  }
+  .campaign p {
+    margin: 4px 0;
+  }
+</style>

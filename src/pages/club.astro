@@ -1,0 +1,90 @@
+---
+import Campaigns from "../components/Campaigns.astro";
+import EventList from "../components/EventList.astro";
+import Base from "../layouts/Base.astro";
+import { activeCampaigns } from "../lib/club-page.js";
+import { upcomingEvents } from "../lib/club-events.js";
+import { club } from "../lib/config.js";
+import { blobsStore } from "../lib/store.js";
+import { localDate } from "../lib/today.js";
+
+const store = blobsStore();
+const [page, { chatUrl }, allEvents] = await Promise.all([
+  store.getClubPage(),
+  store.getVenues(),
+  store.getClubEvents(),
+]);
+const today = localDate(new Date(), club.timezone);
+const events = upcomingEvents(allEvents, today);
+const campaigns = activeCampaigns(page.campaigns, today);
+const main = [
+  { url: page.volunteerUrl, label: "Volunteer sign-up" },
+  { url: page.merchUrl, label: "Club merch" },
+  { url: page.donateUrl, label: "Donate" },
+].filter((l) => l.url);
+const links = [...page.links, ...(chatUrl ? [{ label: "Club group chat", url: chatUrl }] : [])];
+const empty =
+  main.length === 0 && links.length === 0 && campaigns.length === 0 && events.length === 0;
+---
+
+<Base title="Club">
+  <h1>{club.name}</h1>
+  {main.length > 0 && (
+    <p class="main">
+      {main.map((l) => (
+        <a class="button" href={l.url}>
+          {l.label}
+        </a>
+      ))}
+    </p>
+  )}
+
+  {events.length > 0 && (
+    <section class="card" id="events">
+      <h2>Coming up</h2>
+      <EventList events={events} />
+    </section>
+  )}
+
+  <Campaigns campaigns={campaigns} />
+
+  {links.length > 0 && (
+    <section class="card">
+      <h2>Links</h2>
+      <ul class="links">
+        {links.map((l) => (
+          <li>
+            <a href={l.url}>{l.label}</a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )}
+
+  {empty && (
+    <p class="card muted">
+      Nothing here yet.{" "}
+      {Astro.locals.role === "admin" ? (
+        <a href="/admin/club-page">Add the club's links and campaigns.</a>
+      ) : (
+        "A club admin adds volunteer, merch and fundraising links here."
+      )}
+    </p>
+  )}
+</Base>
+
+<style>
+  .main {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 12px 0;
+  }
+  .links {
+    margin: 0;
+    padding-left: 20px;
+  }
+  .links li {
+    margin: 6px 0;
+  }
+</style>

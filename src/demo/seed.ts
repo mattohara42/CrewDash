@@ -603,6 +603,50 @@ function seed(now: Date): RegattaStore {
     store.putVenues(VENUES),
     store.putBlades(BLADES),
     store.putRoster({ rowers: roster(season) }),
+    store.putClubEvents([
+      {
+        id: "demo-dinner",
+        title: "Team dinner before the next regatta",
+        date: addDays(today, 3),
+        time: "18:30",
+        place: "Boathouse",
+        details: "Pasta for rowers, coaches and families. Bring a side or a dessert.",
+        url: "https://example.org/dinner",
+        topic: "events",
+        reminder: "day-before",
+      },
+      {
+        id: "demo-open-house",
+        title: "Learn to row open house",
+        date: addDays(today, 10),
+        time: "10:00",
+        place: "Boathouse",
+        details: "Tell friends who might like to try rowing. Volunteers needed to give tours.",
+        url: "https://example.org/volunteer",
+        topic: "volunteer",
+        reminder: "same-day",
+      },
+    ]),
+    // Example links only. A real club points these at its own sign-up, store and giving pages.
+    store.putClubPage({
+      volunteerUrl: "https://example.org/volunteer",
+      merchUrl: "https://example.org/merch",
+      donateUrl: "https://example.org/donate",
+      links: [
+        { label: "Parent handbook", url: "https://example.org/handbook" },
+        { label: "Forms and waivers", url: "https://example.org/forms" },
+      ],
+      campaigns: [
+        {
+          id: "demo-erg",
+          title: "Winter erg-a-thon",
+          text: "Every rower rows 10,000 m in one afternoon. Pledge per kilometre or give once.",
+          url: "https://example.org/erg-a-thon",
+          endsOn: addDays(today, 30),
+          progress: "$3,150 of $8,000",
+        },
+      ],
+    }),
     store.putAnnouncements([
       {
         id: "demo-1",

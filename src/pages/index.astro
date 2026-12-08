@@ -2,6 +2,8 @@
 import PlaceChart from "../components/charts/PlaceChart.astro";
 import StatTiles from "../components/StatTiles.astro";
 import AlertsPrompt from "../components/AlertsPrompt.astro";
+import Campaigns from "../components/Campaigns.astro";
+import ComingUp from "../components/ComingUp.astro";
 import Today from "../components/Today.astro";
 import Base from "../layouts/Base.astro";
 import { clubEvents, clubSummary } from "../lib/club-view.js";
@@ -13,8 +15,15 @@ import { seasonStats } from "../lib/stats.js";
 import { localDate, todayRegattas } from "../lib/today.js";
 import { venueForSeries } from "../lib/venues.js";
 import { conditionsFor, conditionsKey } from "../lib/conditions.js";
+import { activeCampaigns } from "../lib/club-page.js";
+import { weekAhead } from "../lib/week.js";
 
 const { store, records, settings, club } = await loadContext();
+// Between race weekends the page leads with club events, the next regatta and campaigns.
+const localToday = localDate(new Date(), club.timezone);
+const [clubPage, eventList] = await Promise.all([store.getClubPage(), store.getClubEvents()]);
+const campaigns = activeCampaigns(clubPage.campaigns, localToday);
+const week = weekAhead(eventList, records, localToday);
 // On race days the page leads with today's and tomorrow's regattas.
 const raceDay = todayRegattas(records, club, settings, club.timezone);
 const venues = raceDay.length > 0 ? await store.getVenues() : null;
@@ -46,7 +55,9 @@ const regattas = season.map(({ regatta }) => ({
 
 <Base title={label ? `${label} season` : "Season"}>
   {!isDemo() && <AlertsPrompt />}
-  {today.length > 0 && <Today regattas={today} />}
+  {today.length > 0 && <Today regattas={today} volunteerUrl={clubPage.volunteerUrl} />}
+  <ComingUp week={week} volunteerUrl={clubPage.volunteerUrl} />
+  <Campaigns campaigns={campaigns} />
   <h1>{label ? `${label} season` : "Season"}</h1>
 
   {years.length === 0 && (
