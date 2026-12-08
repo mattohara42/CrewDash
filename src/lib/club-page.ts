@@ -3,7 +3,7 @@ import { safeUrl } from "./venues.js";
 // The club page: links families use all year (volunteer sign-ups, the merch store,
 // donations, forms) and fundraising campaigns. Written by the admin and stored in Netlify
 // Blobs. CrewDash only links out: sign-ups, orders and payments stay with the club's own
-// tools, which know who people are. See "Volunteers and fundraising" in docs/ROADMAP.md.
+// tools, which know who people are. See "Year-round club features" in docs/ROADMAP.md.
 
 export interface ClubLink {
   label: string;

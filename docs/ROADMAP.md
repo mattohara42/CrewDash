@@ -115,7 +115,20 @@ Made with the repo owner on 2026-10-12:
 - **Two-way chat and photo uploads:** these raise the identity and minors issues above, and photo storage costs money. Linking to the club's existing shared album per regatta covers photos.
 - **Erg scores and fitness data:** this is sensitive data about minors that coaches already keep elsewhere.
 - **Live GPS tracking:** CrewTimer doesn't provide it.
-- **Volunteer and food sign-ups:** these need personal identities. Linking to the club's SignUpGenius (or similar) from the Today view is enough.
+- **Volunteer and food sign-ups inside CrewDash:** these need personal identities. Linking to the club's sign-up tool is enough (built, see below).
+
+## Year-round club features
+
+Agreed with the repo owner on 2026-12-08: CrewDash should give families a reason to open it all year, not only on race days. Built as one PR:
+
+1. A Club page with volunteer, merch and donation links, other links, and fundraising campaigns, edited by the admin.
+2. Club events (open house, team dinners, banquet) added by coaches and admins, with "Add to calendar" and push reminders sent by the existing scheduled refresh.
+3. Club news topics per phone on the Alerts page, so event reminders only reach phones that want them.
+4. A "Coming up" card on the home page.
+
+Rules kept: CrewDash only links out for sign-ups, orders and payments, and stores no names for events. Campaigns link to the club's main page, never to a rower's own fundraising page, since those show full names publicly. No personal accounts: they'd only be needed for named sign-ups, orders, messages to one family, carpools or chat.
+
+Later, if wanted: a public open house page for prospective families (outside the password, no rower data, cached on the CDN), and a subscribable calendar feed. The feed needs CDN caching, because calendar apps poll it on their own schedule and could add thousands of function runs a day.
 
 ## Something to watch
 

@@ -146,7 +146,7 @@ describe("club events", () => {
       "Tomorrow",
     );
     expect(reminderMessage(event({ date: "2026-12-20" }), evening, TZ, "en-US").body).toBe(
-      "Sun 6:30 PM · Boathouse",
+      "Sun, Dec 20, 6:30 PM · Boathouse",
     );
   });
 

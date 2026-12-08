@@ -1,0 +1,53 @@
+---
+import EventList from "./EventList.astro";
+import { formatDate } from "../lib/format.js";
+import type { WeekAhead } from "../lib/week.js";
+
+interface Props {
+  week: WeekAhead;
+  volunteerUrl: string;
+}
+
+const { week, volunteerUrl } = Astro.props;
+const { events, more, nextRegatta } = week;
+const show = events.length > 0 || nextRegatta !== null;
+---
+
+{show && (
+  <section class="card coming-up" aria-label="Coming up">
+    <p class="eyebrow">Coming up</p>
+    {events.length > 0 && <EventList events={events} brief />}
+    {(events.length > 0 || more > 0) && (
+      <p class="small">
+        <a href="/club#events">{more > 0 ? `All club events (${more} more)` : "Details"}</a>
+        {volunteerUrl && (
+          <>
+            {" · "}
+            <a href={volunteerUrl}>Volunteer sign-up</a>
+          </>
+        )}
+      </p>
+    )}
+    {nextRegatta && (
+      <p class="next">
+        Next regatta: <a href={`/regatta/${nextRegatta.id}`}>{nextRegatta.title}</a>
+        <span class="muted">
+          {" "}
+          · {formatDate(nextRegatta.date)} · in {nextRegatta.days} days
+        </span>
+      </p>
+    )}
+  </section>
+)}
+
+<style>
+  .coming-up {
+    border-left: 5px solid var(--brand-2);
+  }
+  .coming-up p {
+    margin: 6px 0 0;
+  }
+  .small {
+    font-size: 0.9rem;
+  }
+</style>

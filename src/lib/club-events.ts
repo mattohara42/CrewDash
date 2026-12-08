@@ -1,5 +1,6 @@
 import { addDays } from "../crewtimer/normalize.js";
-import { formatClock, formatWeekday, startMinutes } from "./format.js";
+import { club } from "./config.js";
+import { formatClock, startMinutes } from "./format.js";
 import { safeUrl } from "./venues.js";
 import { localDate, zonedInstant } from "./today.js";
 
@@ -22,7 +23,7 @@ export type Reminder = (typeof REMINDERS)[number];
 export const REMINDER_LABELS: Record<Reminder, string> = {
   none: "No reminder",
   "day-before": "The evening before",
-  "same-day": "On the day: 2 hours before, or in the morning if there's no time",
+  "same-day": "On the day (2 hours before)",
 };
 
 export interface ClubEvent {
@@ -173,11 +174,21 @@ export function pruneSent(sent: Record<string, string>, now: Date): Record<strin
   return Object.fromEntries(Object.entries(sent).filter(([, at]) => at >= cutoff));
 }
 
-/** "Sat 6:30 PM" or "Sat" for an all-day event. */
+/** "Sat, Dec 12" in the club's way. */
+function shortDate(date: string, locale: string = club.locale): string {
+  return new Date(`${date}T12:00:00Z`).toLocaleDateString(locale, {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+/** "Sat, Dec 12, 6:30 PM", or "Sat, Dec 12" for an all-day event. */
 export function eventWhen(event: ClubEvent, locale?: string): string {
   const minutes = event.time ? startMinutes(event.time) : null;
-  const day = formatWeekday(event.date, locale);
-  return minutes === null ? day : `${day} ${formatClock(minutes, locale)}`;
+  const day = shortDate(event.date, locale);
+  return minutes === null ? day : `${day}, ${formatClock(minutes, locale)}`;
 }
 
 /** The reminder's notification text. Event text is written by coaches and never names rowers. */
