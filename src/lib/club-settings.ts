@@ -69,6 +69,7 @@ export function clubFromForm(field: (name: string) => string): Record<string, un
     locale: field("locale"),
     units: field("units") === "metric" ? "metric" : "imperial",
     seasonStartMonth: Number(field("seasonStartMonth")),
+    analytics: { enabled: field("analyticsEnabled") === "on", goatcounter: field("goatcounter") },
     colors: {
       primary: field("primary"),
       secondary: field("secondary"),

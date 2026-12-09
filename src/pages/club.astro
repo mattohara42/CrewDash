@@ -2,6 +2,7 @@
 import Campaigns from "../components/Campaigns.astro";
 import EventList from "../components/EventList.astro";
 import Base from "../layouts/Base.astro";
+import { countName } from "../lib/analytics.js";
 import { activeCampaigns } from "../lib/club-page.js";
 import { upcomingEvents } from "../lib/club-events.js";
 import { club } from "../lib/config.js";
@@ -32,7 +33,7 @@ const empty =
   {main.length > 0 && (
     <p class="main">
       {main.map((l) => (
-        <a class="button" href={l.url}>
+        <a class="button" href={l.url} data-count={countName("club", l.label)}>
           {l.label}
         </a>
       ))}
@@ -54,7 +55,9 @@ const empty =
       <ul class="links">
         {links.map((l) => (
           <li>
-            <a href={l.url}>{l.label}</a>
+            <a href={l.url} data-count={countName("club-link", l.label)}>
+              {l.label}
+            </a>
           </li>
         ))}
       </ul>

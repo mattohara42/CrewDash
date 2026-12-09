@@ -1,4 +1,5 @@
 ---
+import { countName } from "../lib/analytics.js";
 import { eventWhen, type ClubEvent } from "../lib/club-events.js";
 import { formatDate, formatClock, startMinutes } from "../lib/format.js";
 
@@ -29,7 +30,9 @@ const time = (e: ClubEvent) => {
         <span>
           {e.url && (
             <>
-              <a href={e.url}>Sign up or details</a>
+              <a href={e.url} data-count={countName("event", e.title)}>
+                Sign up or details
+              </a>
               {" · "}
             </>
           )}

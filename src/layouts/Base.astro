@@ -3,6 +3,7 @@ import Announcements from "../components/Announcements.astro";
 import Blade from "../components/Blade.astro";
 import { active } from "../lib/announcements.js";
 import { canCoach } from "../lib/auth.js";
+import { countEndpoint } from "../lib/analytics.js";
 import { club, isDemo } from "../lib/config.js";
 import { blobsStore } from "../lib/store.js";
 
@@ -49,6 +50,8 @@ const [allAnnouncements, alertLog] = role
   : [[], []];
 const announcements = active(allAnnouncements);
 const latestAlert = alertLog[0]?.at ?? "";
+// Visit counts, when the admin has turned them on (src/lib/analytics.ts). Never on the demo.
+const countUrl = isDemo() ? null : countEndpoint(club.analytics);
 ---
 
 <!doctype html>
@@ -66,6 +69,44 @@ const latestAlert = alertLog[0]?.at ?? "";
     <!-- The navy header runs up under the status bar. Its padding below keeps content clear of it. -->
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <style is:inline set:html={clubCss} />
+    {countUrl && <script is:inline define:vars={{ countUrl }}>
+      // Sends anonymous counts to GoatCounter. GoatCounter's own script would also send the
+      // query string (rower ids, invite keys) and the page title (a rower's name), so
+      // CrewDash sends its own: the bare path, the screen width and nothing else. Elements
+      // with data-count send a tap event named by countName(). The Today card's automatic
+      // reloads aren't counted, so race days aren't inflated.
+      (() => {
+        if (navigator.webdriver) return;
+        const send = (path, isEvent) => {
+          const query = new URLSearchParams({
+            p: path,
+            s: String(screen.width),
+            rnd: Math.random().toString(36).slice(2, 7),
+          });
+          if (isEvent) query.set("e", "true");
+          const url = `${countUrl}?${query}`;
+          try {
+            if (navigator.sendBeacon && navigator.sendBeacon(url)) return;
+          } catch {
+            // Fall through to fetch.
+          }
+          fetch(url, { mode: "no-cors", keepalive: true }).catch(() => {});
+        };
+        window.crewdashCount = (name) => name && send(name, true);
+        let auto = false;
+        try {
+          auto = sessionStorage.getItem("crewdash-auto-reload") === "1";
+          sessionStorage.removeItem("crewdash-auto-reload");
+        } catch {
+          // Storage blocked: count the view.
+        }
+        if (!auto) send(location.pathname, false);
+        document.addEventListener("click", (e) => {
+          const el = e.target instanceof Element && e.target.closest("[data-count]");
+          if (el) send(el.getAttribute("data-count"), true);
+        });
+      })();
+    </script>}
   </head>
   <body>
     <header class="site">

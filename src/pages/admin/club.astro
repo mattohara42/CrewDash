@@ -164,6 +164,41 @@ const example = `${formatDate("2026-10-11")}, ${formatClock(13 * 60 + 5)}`;
       <BladeFields design={colors.blade} />
     </section>
 
+    <section class="card">
+      <h2>Visit counts</h2>
+      <p class="muted small">
+        Counts visits to each page and taps on club links, campaigns and alert choices through{" "}
+        <a href="https://www.goatcounter.com">GoatCounter</a>, a free counter that uses no cookies
+        and stores no addresses. CrewDash sends only the page path, never a rower's name, page or
+        anything that tells families apart. Make a site at GoatCounter first, then enter its code
+        here.
+      </p>
+      <label for="goatcounter">GoatCounter site code</label>
+      <input
+        id="goatcounter"
+        name="goatcounter"
+        type="text"
+        autocapitalize="off"
+        spellcheck="false"
+        placeholder="yourclub"
+        value={club.analytics.goatcounter}
+      />
+      <p class="muted small">The first part of its address, like yourclub.goatcounter.com.</p>
+      <label class="check">
+        <input type="checkbox" name="analyticsEnabled" checked={club.analytics.enabled} />
+        Count visits
+      </label>
+      {club.analytics.enabled && (
+        <p class="muted small">
+          See the counts at{" "}
+          <a href={`https://${club.analytics.goatcounter}.goatcounter.com`}>
+            {club.analytics.goatcounter}.goatcounter.com
+          </a>
+          .
+        </p>
+      )}
+    </section>
+
     <p>
       <button type="submit">Save settings</button>
     </p>
@@ -209,8 +244,14 @@ const example = `${formatDate("2026-10-11")}, ${formatClock(13 * 60 + 5)}`;
     const saved = sessionStorage.getItem(KEY);
     sessionStorage.removeItem(KEY);
     if (saved && form && new URLSearchParams(location.search).has("error")) {
-      for (const [name, value] of Object.entries(JSON.parse(saved) as Record<string, string>)) {
+      const fields = JSON.parse(saved) as Record<string, string>;
+      // A ticked box is sent as "on", and an unticked one not at all.
+      for (const box of form.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')) {
+        box.checked = box.name in fields;
+      }
+      for (const [name, value] of Object.entries(fields)) {
         const el = form.elements.namedItem(name);
+        if (el instanceof HTMLInputElement && el.type === "checkbox") continue;
         if (
           el instanceof HTMLInputElement ||
           el instanceof HTMLTextAreaElement ||
@@ -231,6 +272,11 @@ const example = `${formatDate("2026-10-11")}, ${formatClock(13 * 60 + 5)}`;
   label {
     display: block;
     margin-top: 10px;
+  }
+  label.check {
+    display: flex;
+    gap: 8px;
+    align-items: center;
   }
   input[type="text"],
   textarea,

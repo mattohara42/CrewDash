@@ -260,6 +260,13 @@ const events = latest
           applicationServerKey: keyBytes(publicKey),
         }));
       await post("/api/push/subscribe", { subscription: sub.toJSON(), follow });
+      // Anonymous counts of which kinds of alerts phones choose (see Base.astro). Never the
+      // chosen events themselves.
+      if (window.crewdashCount) {
+        window.crewdashCount(follow.all ? "alerts-on-all-results" : "alerts-on");
+        if (!follow.all && follow.events.length > 0) window.crewdashCount("alerts-chosen-events");
+        for (const topic of follow.topics) window.crewdashCount(`alerts-topic-${topic}`);
+      }
       showOn(true);
       status("Alerts are on for this device.");
       showChecks();
@@ -286,6 +293,7 @@ const events = latest
       await post("/api/push/unsubscribe", { endpoint: sub.endpoint }).catch(() => {});
       await sub.unsubscribe();
     }
+    if (window.crewdashCount) window.crewdashCount("alerts-off");
     showOn(false);
     status("Alerts are off for this device.");
   });
