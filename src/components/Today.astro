@@ -89,7 +89,9 @@ const coach = canCoach(Astro.locals.role);
         {volunteerUrl && (
           <>
             {" · "}
-            <a href={volunteerUrl}>Volunteer sign-up</a>
+            <a href={volunteerUrl} data-count="race-day-volunteer-sign-up">
+              Volunteer sign-up
+            </a>
           </>
         )}
       </p>
@@ -200,7 +202,14 @@ const coach = canCoach(Astro.locals.role);
   setInterval(tick, 30_000);
   // Results refresh every 5 minutes on race days, so reloading more often would only cost credits.
   setInterval(() => {
-    if (document.visibilityState === "visible") location.reload();
+    if (document.visibilityState !== "visible") return;
+    try {
+      // Visit counts skip automatic reloads (see Base.astro).
+      sessionStorage.setItem("crewdash-auto-reload", "1");
+    } catch {
+      // Storage blocked: the reload is counted as a visit.
+    }
+    location.reload();
   }, 5 * 60_000);
 </script>
 

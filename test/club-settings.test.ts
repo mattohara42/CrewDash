@@ -116,10 +116,20 @@ describe("the settings form", () => {
     [{ seasonStartMonth: "" }, /Season start/],
     [{ primary: "#f4b81e" }, /too light for white text/],
     [{ accent: "orange" }, /accent/],
+    [{ analyticsEnabled: "on" }, /GoatCounter site code/],
+    [{ goatcounter: "https://x.goatcounter.com" }, /first part of its address/],
   ])("explains what's wrong with %j", async (overrides, message) => {
     const { checkClub, clubFromForm } = await load();
     const result = checkClub(clubFromForm(field(overrides)));
     expect("error" in result && result.error).toMatch(message);
+  });
+
+  it("reads the visit-count switch and site code", async () => {
+    const { checkClub, clubFromForm } = await load();
+    const on = checkClub(clubFromForm(field({ analyticsEnabled: "on", goatcounter: "Lakeview" })));
+    expect(on).toMatchObject({ club: { analytics: { enabled: true, goatcounter: "lakeview" } } });
+    const off = checkClub(clubFromForm(field({ goatcounter: "lakeview" })));
+    expect(off).toMatchObject({ club: { analytics: { enabled: false, goatcounter: "lakeview" } } });
   });
 });
 

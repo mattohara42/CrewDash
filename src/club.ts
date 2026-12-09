@@ -1,6 +1,7 @@
 // Everything club-specific is in the club's settings, edited by an admin at /admin/club and
 // stored in Netlify Blobs. club.json at the repo root holds the starting values used until
 // then. The same rules check both, so messages name the setting, not the file.
+import { parseAnalytics, type Analytics } from "./lib/analytics.js";
 import { parseDesign, type BladeDesign } from "./lib/blade.js";
 import { contrast } from "./lib/color.js";
 
@@ -41,6 +42,8 @@ export interface ClubConfig extends ClubIdentity {
   // The month a season starts, 1 to 12. 1 makes a season a calendar year. Clubs that
   // race September to June, or in the southern summer, start it in the autumn.
   seasonStartMonth: number;
+  // Anonymous visit counts (src/lib/analytics.ts). Off unless the admin turns it on.
+  analytics: Analytics;
 }
 
 export const DEFAULT_TIMEZONE = "America/New_York";
@@ -196,6 +199,7 @@ export function parseClubConfig(value: unknown): ClubConfig {
     units: (v as { units?: unknown }).units === "metric" ? "metric" : "imperial",
     locale: parseLocale((v as { locale?: unknown }).locale),
     seasonStartMonth: parseSeasonStart((v as { seasonStartMonth?: unknown }).seasonStartMonth),
+    analytics: parseAnalytics((v as { analytics?: unknown }).analytics),
   };
 }
 

@@ -1,4 +1,5 @@
 ---
+import { countName } from "../lib/analytics.js";
 import type { Campaign } from "../lib/club-page.js";
 import { formatDate } from "../lib/format.js";
 
@@ -12,7 +13,15 @@ const { campaigns } = Astro.props;
 {campaigns.map((c) => (
   <section class="card campaign" aria-label="Fundraising">
     <p class="eyebrow">Fundraising</p>
-    <h2>{c.url ? <a href={c.url}>{c.title}</a> : c.title}</h2>
+    <h2>
+      {c.url ? (
+        <a href={c.url} data-count={countName("campaign", c.title)}>
+          {c.title}
+        </a>
+      ) : (
+        c.title
+      )}
+    </h2>
     {c.text && <p>{c.text}</p>}
     {(c.progress || c.endsOn) && (
       <p class="muted">
@@ -21,7 +30,7 @@ const { campaigns } = Astro.props;
     )}
     {c.url && (
       <p>
-        <a class="button" href={c.url}>
+        <a class="button" href={c.url} data-count={countName("campaign", c.title)}>
           Take part
         </a>
       </p>

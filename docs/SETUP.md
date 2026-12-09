@@ -75,6 +75,7 @@ Most rowers are minors. Their results are public on CrewTimer, but CrewDash gath
 - Check whether your club has a policy on publishing athlete information, and follow it.
 - School-run teams may have district rules about student data.
 - Each club runs its own copy, so nobody else, including the people who wrote CrewDash, can see your club's data.
+- Visit counts are off unless you turn them on in club settings. They go to your own free [GoatCounter](https://www.goatcounter.com) site, which uses no cookies and stores no addresses. CrewDash sends only which page was opened (never the part after `?`, which holds rower ids) and which club link, campaign or kind of alert was tapped. It never sends page titles, since a rower's page is titled with their name.
 
 ## Getting updates
 
