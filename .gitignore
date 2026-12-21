@@ -8,3 +8,4 @@ dist/
 data/
 *.local.json
 .astro/
+.claude/settings.local.json

@@ -8,7 +8,7 @@ CrewDash shows a rowing club only its own boats and results, pulled from CrewTim
 
 ## Setting up for your club
 
-[docs/SETUP.md](docs/SETUP.md) walks a club volunteer through it, start to finish.
+[docs/SETUP.md](docs/SETUP.md) walks a club volunteer through it, start to finish. [docs/PRIVACY.md](docs/PRIVACY.md) explains what CrewDash stores about rowers, who can see it, and what your club should check.
 
 [![Deploy to Netlify](https://www.netlify.com/img/deploy/button.svg)](https://app.netlify.com/start/deploy?repository=https://github.com/mattohara42/CrewDash)
 

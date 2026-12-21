@@ -1,5 +1,16 @@
 # Handoff
 
+## Status
+
+|                     |                                                                                                                                            |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| **State**           | active                                                                                                                                     |
+| **Updated**         | 2026-12-21                                                                                                                                 |
+| **Last change**     | Added docs/PRIVACY.md, plain privacy notes for clubs, in a draft PR.                                                                       |
+| **Blocked on Matt** | Read and merge the privacy notes PR. Decide whether to add a way to fully delete a rower and a retention rule for old rosters and lineups. |
+| **Next**            | Pick from the gaps in PRIVACY.md (full rower delete, regatta delete, invite revocation) or the roadmap.                                    |
+| **Links**           | Demo: https://crewdash-demo.netlify.app                                                                                                    |
+
 Where CrewDash stands, so the next person (or the next Claude session) can pick it up. The plan itself is in [PLAN.md](PLAN.md). This file covers status, decisions, findings and open items.
 
 Last updated 2026-12-09.
