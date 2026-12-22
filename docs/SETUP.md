@@ -77,6 +77,8 @@ Most rowers are minors. Their results are public on CrewTimer, but CrewDash gath
 - Each club runs its own copy, so nobody else, including the people who wrote CrewDash, can see your club's data.
 - Visit counts are off unless you turn them on in club settings. They go to your own free [GoatCounter](https://www.goatcounter.com) site, which uses no cookies and stores no addresses. CrewDash sends only which page was opened (never the part after `?`, which holds rower ids) and which club link, campaign or kind of alert was tapped. It never sends page titles, since a rower's page is titled with their name.
 
+The full picture, including what can and can't be deleted yet and how to change who has access, is in [PRIVACY.md](PRIVACY.md).
+
 ## Getting updates
 
 If you forked, GitHub shows "This branch is behind" on your copy when CrewDash improves. Click **Sync fork** to pull in the changes, and Netlify rebuilds. Everything you entered in Admin, club settings included, is kept, because it lives in Netlify, not in GitHub.
